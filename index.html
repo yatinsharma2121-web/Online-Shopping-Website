@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carty - Online Shopping App</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); color: #333; min-height: 100vh; }
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 1000;
+        }
+        header h1 {
+            font-size: 32px; font-weight: 800; letter-spacing: 1px;
+            background: linear-gradient(to right, #ffffff, #e0eafc);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .cart-btn {
+            background-color: #ff4757; color: white; border: none; padding: 10px 20px; border-radius: 25px;
+            cursor: pointer; font-size: 16px; font-weight: 600; box-shadow: 0 4px 6px rgba(255, 71, 87, 0.3);
+            transition: all 0.3s ease;
+        }
+        .cart-btn:hover { background-color: #ff6b81; transform: translateY(-2px); }
+        .container { max-width: 1200px; margin: 30px auto; padding: 30px; background: white; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+        .section-title { margin-bottom: 25px; font-size: 24px; color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 8px; font-weight: 700; }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 25px; margin-bottom: 30px; }
+        .product-card {
+            background: #fff; border: 1px solid #e1e8ed; border-radius: 12px; padding: 15px; text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02); transition: all 0.3s ease; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 12px 20px rgba(0,0,0,0.1); border-color: #bce0fd; }
+        .product-card img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; }
+        .product-card h3 { font-size: 16px; margin-bottom: 8px; color: #2c3e50; }
+        .product-card p { color: #e74c3c; font-weight: bold; font-size: 16px; margin-bottom: 12px; }
+        .add-btn { background-color: #2ed573; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: background 0.2s; }
+        .add-btn:hover { background-color: #26af5f; }
+        .cart-section, .checkout-section, .payment-section { margin-top: 20px; display: none; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        table, th, td { border: 1px solid #e1e8ed; }
+        th, td { padding: 12px; text-align: left; }
+        th { background-color: #f8f9fa; color: #2c3e50; }
+        .action-btn { background-color: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: background 0.2s; }
+        .action-btn:hover { background-color: #2980b9; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #4b6584; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #dcdde1; border-radius: 6px; font-size: 15px; }
+        .payment-options label { display: block; padding: 10px; background: #f1f2f6; margin-bottom: 10px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+        .payment-options input { margin-right: 10px; }
+        .payment-form { background: #f8f9fa; border: 1px solid #e1e8ed; border-radius: 10px; padding: 18px; margin-top: 12px; }
+        .cart-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+        .cart-summary h3 { color: #2c3e50; }
+        .empty-cart { text-align: center; color: #7f8c8d; font-weight: 600; padding: 18px; }
+        .cart-qty { width: 70px; text-align: center; }
+        .budget-panel { margin: 20px 0; padding: 18px; border: 1px solid #dce6f1; border-radius: 10px; background: #f7fbff; }
+        .budget-panel h3 { color: #2c3e50; margin-bottom: 10px; }
+        .budget-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .budget-controls input { max-width: 220px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 15px; }
+        .budget-status { margin-top: 12px; padding: 11px 13px; border-radius: 7px; font-weight: 600; }
+        .budget-status.neutral { color: #334155; background: #eaf1f8; }
+        .budget-status.safe { color: #166534; background: #dcfce7; }
+        .budget-status.warning { color: #92400e; background: #fef3c7; }
+        .budget-status.over { color: #991b1b; background: #fee2e2; }
+        /* ---------- LOGIN ---------- */
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        #user-greeting { font-size: 14px; font-weight: 600; display: none; }
+        .logout-btn {
+            display: none; background: transparent; color: white; border: 2px solid rgba(255,255,255,0.7);
+            padding: 8px 16px; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;
+        }
+        .logout-btn:hover { background: rgba(255,255,255,0.15); }
+        #login-overlay {
+            position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); padding: 20px;
+        }
+        #login-overlay.hidden { display: none; }
+        .login-box { background: #fff; width: 100%; max-width: 400px; padding: 35px 30px; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+        .login-box h2 { text-align: center; color: #1e3c72; font-size: 28px; margin-bottom: 4px; }
+        .login-box .sub { text-align: center; color: #7f8c8d; font-size: 14px; margin-bottom: 25px; }
+        .pw-wrap { position: relative; }
+        .pw-wrap input { padding-right: 60px; }
+        .pw-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #3498db; font-weight: 600; font-size: 13px; cursor: pointer; }
+        .login-error { color: #e74c3c; font-size: 14px; min-height: 20px; margin-bottom: 10px; text-align: center; }
+        .login-submit { width: 100%; padding: 12px; font-size: 16px; }
+        .switch-text { margin-top: 18px; text-align: center; font-size: 14px; color: #4b6584; }
+        .switch-text a { color: #3498db; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .switch-text a:hover { text-decoration: underline; }
+        #signup-box { display: none; }
+        .demo-hint { margin-top: 18px; text-align: center; font-size: 13px; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-overlay">
+        <div class="login-box" id="login-box">
+            <h2>Carty 🛍️</h2>
+            <p class="sub">Login to continue shopping</p>
+            <div class="form-group">
+                <label for="login-user">Username or Email</label>
+                <input type="text" id="login-user" placeholder="Enter username or email" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="login-pass">Password</label>
+                <div class="pw-wrap">
+                    <input type="password" id="login-pass" placeholder="Enter password" autocomplete="current-password">
+                    <button type="button" class="pw-toggle" id="pw-toggle" onclick="togglePassword()">Show</button>
+                </div>
+            </div>
+            <div class="login-error" id="login-error"></div>
+            <button class="action-btn login-submit" onclick="login()">Login</button>
+            <p class="switch-text">New user? <a onclick="showSignup()">Create account</a></p>
+            <p class="demo-hint">Demo: <b>user</b> / <b>1234</b></p>
+        </div>
+        <!-- Create Account box -->
+        <div class="login-box" id="signup-box">
+            <h2>Create Account</h2>
+            <p class="sub">Join Carty in a few seconds</p>
+            <div class="form-group">
+                <label for="su-name">Full Name</label>
+                <input type="text" id="su-name" placeholder="Your name" autocomplete="name">
+            </div>
+            <div class="form-group">
+                <label for="su-email">Email</label>
+                <input type="email" id="su-email" placeholder="you@example.com" autocomplete="email">
+            </div>
+            <div class="form-group">
+                <label for="su-pass">Password</label>
+                <input type="password" id="su-pass" placeholder="At least 4 characters" autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label for="su-pass2">Confirm Password</label>
+                <input type="password" id="su-pass2" placeholder="Re-enter password" autocomplete="new-password">
+            </div>
+            <div class="login-error" id="signup-error"></div>
+            <button class="action-btn login-submit" onclick="signup()">Sign Up</button>
+            <p class="switch-text">Already have an account? <a onclick="showLogin()">Login</a></p>
+        </div>
+    </div>
+    <header>
+        <div style="width: 50px;"></div> <!-- Spacer for alignment -->
+        <h1>Carty 🛍️</h1>
+        <div class="header-right">
+            <span id="user-greeting"></span>
+            <button class="logout-btn" id="logout-btn" onclick="logout()">Logout</button>
+            <button class="cart-btn" onclick="showCart()">Cart (<span id="cart-count">0</span>)</button>
+        </div>
+    </header>
+    <div class="container">
+        <!-- Products Page -->
+        <div id="products-page">
+            <h2 class="section-title">Explore Our Products</h2>
+            <div class="products-grid">
+                <!-- Books -->
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&q=80" alt="Book">
+                    <h3>Programming in C & C++</h3>
+                    <p>₹450</p>
+                    <button class="add-btn" onclick="addToCart('Programming in C & C++', 450)">Add to Cart</button>
+                </div>
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400&q=80" alt="Book">
+                    <h3>Data Structures Guide</h3>
+                    <p>₹650</p>
+                    <button class="add-btn" onclick="addToCart('Data Structures Guide', 650)">Add to Cart</button>
+                </div>
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1532012197267-da84d127e765?w=400&q=80" alt="Book">
+                    <h3>Artificial Intelligence Basics</h3>
+                    <p>₹899</p>
+                    <button class="add-btn" onclick="addToCart('Artificial Intelligence Basics', 899)">Add to Cart</button>
+                </div>
+                <!-- Remote Control Cars -->
+                <div class="product-card">
+                    <img src="https://www.auselectronicsdirect.com.au/assets/full/TR1100.jpg?20210727143936" alt="RC Car">
+                    <h3>Off-Road RC Monster Truck</h3>
+                    <p>₹1,850</p>
+                    <button class="add-btn" onclick="addToCart('Off-Road RC Monster Truck', 1850)">Add to Cart</button>
+                </div>
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=400&q=80" alt="RC Car">
+                    <h3>High-Speed Racing Car</h3>
+                    <p>₹1,200</p>
+                    <button class="add-btn" onclick="addToCart('High-Speed Racing Car', 1200)">Add to Cart</button>
+                </div>
+                <!-- Pens -->
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=400&q=80" alt="Pen">
+                    <h3>Luxury Metal Ballpoint Pen</h3>
+                    <p>₹250</p>
+                    <button class="add-btn" onclick="addToCart('Luxury Metal Ballpoint Pen', 250)">Add to Cart</button>
+                </div>
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=400&q=80" alt="Pen">
+                    <h3>Smooth Gel Pen (Pack of 5)</h3>
+                    <p>₹120</p>
+                    <button class="add-btn" onclick="addToCart('Smooth Gel Pen (Pack of 5)', 120)">Add to Cart</button>
+                </div>
+                <!-- Shoes -->
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80" alt="Shoes">
+                    <h3>Sports Running Shoes</h3>
+                    <p>₹1,500</p>
+                    <button class="add-btn" onclick="addToCart('Sports Running Shoes', 1500)">Add to Cart</button>
+                </div>
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=400&q=80" alt="Shoes">
+                    <h3>Casual Sneaker Shoes</h3>
+                    <p>₹1,100</p>
+                    <button class="add-btn" onclick="addToCart('Casual Sneaker Shoes', 1100)">Add to Cart</button>
+                </div>
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=400&q=80" alt="Shoes">
+                    <h3>Formal Leather Shoes</h3>
+                    <p>₹2,100</p>
+                    <button class="add-btn" onclick="addToCart('Formal Leather Shoes', 2100)">Add to Cart</button>
+                </div>
+                <!-- T-Shirts -->
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=400&q=80" alt="T-Shirt">
+                    <h3>Classic Cotton Black T-Shirt</h3>
+                    <p>₹499</p>
+                    <button class="add-btn" onclick="addToCart('Classic Cotton Black T-Shirt', 499)">Add to Cart</button>
+                </div>
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&q=80" alt="T-Shirt">
+                    <h3>Oversized Graphic T-Shirt</h3>
+                    <p>₹699</p>
+                    <button class="add-btn" onclick="addToCart('Oversized Graphic T-Shirt', 699)">Add to Cart</button>
+                </div>
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400&q=80" alt="T-Shirt">
+                    <h3>Polo Collar Casual T-Shirt</h3>
+                    <p>₹799</p>
+                    <button class="add-btn" onclick="addToCart('Polo Collar Casual T-Shirt', 799)">Add to Cart</button>
+                </div>
+            </div>
+        </div>
+        <div id="cart-section" class="cart-section">
+            <h2 class="section-title">Your Cart</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Price</th>
+                        <th>Qty</th>
+                        <th>Total</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="cart-items"></tbody>
+            </table>
+            <div id="empty-cart" class="empty-cart">Your cart is empty.</div>            <div class="budget-panel">
+                <h3>💰 Budget Alert in Cart</h3>
+                <p style="margin-bottom:12px;color:#526174;">Set your shopping budget to track spending before checkout.</p>
+                <div class="budget-controls">
+                    <label for="budget-limit"><strong>Your budget (₹):</strong></label>
+                    <input type="number" id="budget-limit" min="1" step="1" placeholder="e.g. 3000">
+                    <button class="action-btn" type="button" onclick="setBudget()">Set Budget</button>
+                    <button class="action-btn" type="button" onclick="clearBudget()">Clear</button>
+                </div>
+                <div id="budget-status" class="budget-status neutral" role="status" aria-live="polite">
+                    Enter a budget to receive spending alerts.
+                </div>
+            </div>
+            <div class="cart-summary">
+                <h3>Total: ₹<span id="cart-total">0</span></h3>
+                <div>
+                    <button class="action-btn" onclick="continueShopping()">Continue Shopping</button>
+                    <button class="action-btn" onclick="checkout()">Checkout</button>
+                </div>
+            </div>
+            <div id="payment-section" class="payment-section" style="display:none;">
+                <h2 class="section-title">Select Payment Method</h2>
+                <div class="payment-options">
+                    <label><input type="radio" name="payment-method" value="upi" checked> UPI</label>
+                    <label><input type="radio" name="payment-method" value="card"> Credit / Debit Card</label>
+                    <label><input type="radio" name="payment-method" value="cod"> Cash on Delivery</label>
+                </div>
+                <div id="payment-form" class="payment-form">
+                    <div id="payment-upi" class="form-group">
+                        <label for="upi-id">UPI ID</label>
+                        <input type="text" id="upi-id" placeholder="name@upi">
+                    </div>
+                    <div id="payment-card" class="form-group" style="display:none;">
+                        <label for="card-number">Card Number</label>
+                        <input type="text" id="card-number" placeholder="1234 5678 9012 3456">
+                        <div class="form-group" style="margin-top:12px;">
+                            <label for="card-name">Cardholder Name</label>
+                            <input type="text" id="card-name" placeholder="Name on card">
+                        </div>
+                    </div>
+                </div>
+                <div class="cart-summary">
+                    <h3>Payable: ₹<span id="payment-total">0</span></h3>
+                    <button class="action-btn" onclick="placeOrder()">Pay Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // ---------- LOGIN CODE ----------
+        // Demo accounts (front-end only). Replace with a real server check for production.
+        const USERS = [
+            { username: 'user',  email: 'user@carty.com',  password: '1234',  name: 'User' },
+            { username: 'admin', email: 'admin@carty.com', password: 'admin', name: 'Admin' }
+        ];
+        function store(key, val) {
+            try { val === null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, val); } catch (e) {}
+        }
+        function read(key) {
+            try { return sessionStorage.getItem(key); } catch (e) { return null; }
+        }
+        // Accounts created via Sign Up are saved in this browser (localStorage)
+        function getSavedUsers() {
+            try { return JSON.parse(localStorage.getItem('carty_accounts')) || []; } catch (e) { return []; }
+        }
+        function saveUsers(list) {
+            try { localStorage.setItem('carty_accounts', JSON.stringify(list)); return true; } catch (e) { return false; }
+        }
+        function showSignup() {
+            document.getElementById('login-box').style.display = 'none';
+            document.getElementById('signup-box').style.display = 'block';
+            document.getElementById('signup-error').textContent = '';
+        }
+        function showLogin() {
+            document.getElementById('signup-box').style.display = 'none';
+            document.getElementById('login-box').style.display = 'block';
+            document.getElementById('login-error').textContent = '';
+        }
+        function signup() {
+            const name = document.getElementById('su-name').value.trim();
+            const email = document.getElementById('su-email').value.trim().toLowerCase();
+            const pass = document.getElementById('su-pass').value;
+            const pass2 = document.getElementById('su-pass2').value;
+            const err = document.getElementById('signup-error');
+            if (!name || !email || !pass || !pass2) { err.textContent = 'Please fill in all fields.'; return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Enter a valid email address.'; return; }
+            if (pass.length < 4) { err.textContent = 'Password must be at least 4 characters.'; return; }
+            if (pass !== pass2) { err.textContent = 'Passwords do not match.'; return; }
+            const all = USERS.concat(getSavedUsers());
+            if (all.some(u => u.email === email || u.username === email)) { err.textContent = 'An account with this email already exists.'; return; }
+            const saved = getSavedUsers();
+            saved.push({ username: email, email: email, password: pass, name: name });
+            if (!saveUsers(saved)) { err.textContent = 'Could not save account in this browser.'; return; }
+            // Account created -> go to login with email pre-filled
+            ['su-name','su-email','su-pass','su-pass2'].forEach(id => document.getElementById(id).value = '');
+            showLogin();
+            document.getElementById('login-user').value = email;
+            document.getElementById('login-pass').value = '';
+            document.getElementById('login-error').style.color = '#2ed573';
+            document.getElementById('login-error').textContent = 'Account created! Please login.';
+            document.getElementById('login-pass').focus();
+        }
+        function login() {
+            const id = document.getElementById('login-user').value.trim().toLowerCase();
+            const pass = document.getElementById('login-pass').value;
+            const err = document.getElementById('login-error');
+            if (!id || !pass) { err.textContent = 'Please enter username/email and password.'; return; }
+            document.getElementById('login-error').style.color = '';
+            const found = USERS.concat(getSavedUsers()).find(u => (u.username === id || u.email === id) && u.password === pass);
+            if (!found) { err.textContent = 'Invalid username or password.'; return; }
+            err.textContent = '';
+            store('carty_user', found.name);
+            applyLoggedIn(found.name);
+        }
+        function applyLoggedIn(name) {
+            document.getElementById('login-overlay').classList.add('hidden');
+            const g = document.getElementById('user-greeting');
+            g.textContent = 'Hi, ' + name;
+            g.style.display = 'inline';
+            document.getElementById('logout-btn').style.display = 'inline-block';
+        }
+        function logout() {
+            store('carty_user', null);
+            document.getElementById('login-user').value = '';
+            document.getElementById('login-pass').value = '';
+            document.getElementById('user-greeting').style.display = 'none';
+            document.getElementById('logout-btn').style.display = 'none';
+            document.getElementById('login-overlay').classList.remove('hidden');
+            showLogin();
+        }
+        function togglePassword() {
+            const p = document.getElementById('login-pass');
+            const show = p.type === 'password';
+            p.type = show ? 'text' : 'password';
+            document.getElementById('pw-toggle').textContent = show ? 'Hide' : 'Show';
+        }
+        // ---------- CART CODE ----------
+        const CART_KEY = 'carty_cart';
+        function getCart() {
+            try {
+                return JSON.parse(localStorage.getItem(CART_KEY)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+        function saveCart(cart) {
+            try {
+                localStorage.setItem(CART_KEY, JSON.stringify(cart));
+            } catch (e) {}
+        }
+        function updateCartCount() {
+            const cart = getCart();
+            const count = cart.reduce((sum, item) => sum + item.qty, 0);
+            const countEl = document.getElementById('cart-count');
+            if (countEl) countEl.textContent = count;
+        }
+        function getCartTotal() {
+            return getCart().reduce((sum, item) => sum + (item.price * item.qty), 0);
+        }
+        function renderCart() {
+            const cart = getCart();
+            const body = document.getElementById('cart-items');
+            const empty = document.getElementById('empty-cart');
+            const totalEl = document.getElementById('cart-total');
+            const paymentTotalEl = document.getElementById('payment-total');
+            if (!body || !empty || !totalEl) return;
+            if (!cart.length) {
+                body.innerHTML = '';
+                empty.style.display = 'block';
+                totalEl.textContent = '0';
+                if (paymentTotalEl) paymentTotalEl.textContent = '0';
+                updateCartCount();
+                return;
+            }
+            empty.style.display = 'none';
+            body.innerHTML = cart.map(item => `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>₹${item.price}</td>
+                    <td><input class="cart-qty" type="number" min="1" value="${item.qty}" onchange="updateCartQty('${item.name.replace(/'/g, "\\\\'")}', this.value)"></td>
+                    <td>₹${item.price * item.qty}</td>
+                    <td><button class="add-btn" onclick="removeFromCart('${item.name.replace(/'/g, "\\\\'")}')">Remove</button></td>
+                </tr>
+            `).join('');
+            const total = getCartTotal();
+            totalEl.textContent = total;
+            if (paymentTotalEl) paymentTotalEl.textContent = total;
+            updateCartCount();
+            updateBudgetAlert();
+        }
+        function addToCart(name, price) {
+            const cart = getCart();
+            const item = cart.find(entry => entry.name === name);
+            // Budget check: block the add and only show an alert
+            const budget = getBudget();
+            if (budget !== null && getCartTotal() + price > budget) {
+                alert('⚠️ Budget limit reached!\n\nYour budget: ₹' + budget.toLocaleString('en-IN') +
+                      '\nCart total: ₹' + getCartTotal().toLocaleString('en-IN') +
+                      '\n"' + name + '" (₹' + price.toLocaleString('en-IN') + ') was NOT added to your cart.');
+                return;
+            }
+            if (item) {
+                item.qty += 1;
+            } else {
+                cart.push({ name, price, qty: 1 });
+            }
+            saveCart(cart);
+            renderCart();
+        }
+        function updateCartQty(name, qty) {
+            const cart = getCart();
+            const parsedQty = Number(qty);
+            const index = cart.findIndex(item => item.name === name);
+            if (index === -1) return;
+            const newQty = (!Number.isFinite(parsedQty) || parsedQty < 1) ? 1 : parsedQty;
+            // Budget check: block quantity increase that would exceed the budget
+            const budget = getBudget();
+            const newTotal = getCartTotal() + (newQty - cart[index].qty) * cart[index].price;
+            if (budget !== null && newQty > cart[index].qty && newTotal > budget) {
+                alert('⚠️ Budget limit reached!\n\nYour budget: ₹' + budget.toLocaleString('en-IN') +
+                      '\nIncreasing the quantity would make the total ₹' + newTotal.toLocaleString('en-IN') +
+                      '.\nQuantity was NOT changed.');
+                renderCart();
+                return;
+            }
+            cart[index].qty = newQty;
+            saveCart(cart);
+            renderCart();
+        }
+        function removeFromCart(name) {
+            const cart = getCart().filter(item => item.name !== name);
+            saveCart(cart);
+            renderCart();
+        }
+        // ---------- BUDGET ALERT IN CART ----------
+        const BUDGET_KEY = 'carty_budget';
+        function getBudget() {
+            const saved = localStorage.getItem(BUDGET_KEY);
+            if (saved === null || saved === '') return null;
+            const amount = Number(saved);
+            return Number.isFinite(amount) && amount > 0 ? amount : null;
+        }
+        function setBudget() {
+            const input = document.getElementById('budget-limit');
+            const amount = Number(input.value);
+            if (!input.value.trim() || !Number.isFinite(amount) || amount <= 0) {
+                alert('Please enter a valid budget greater than ₹0.');
+                input.focus();
+                return;
+            }
+            localStorage.setItem(BUDGET_KEY, String(amount));
+            updateBudgetAlert();
+        }
+        function clearBudget() {
+            localStorage.removeItem(BUDGET_KEY);
+            const input = document.getElementById('budget-limit');
+            if (input) input.value = '';
+            updateBudgetAlert();
+        }
+        function updateBudgetAlert() {
+            const status = document.getElementById('budget-status');
+            const input = document.getElementById('budget-limit');
+            if (!status) return;
+            const budget = getBudget();
+            const total = getCartTotal();
+            if (input) input.value = budget === null ? '' : String(budget);
+            if (budget === null) {
+                status.className = 'budget-status neutral';
+                status.textContent = 'Enter a budget to receive spending alerts.';
+                return;
+            }
+            const difference = budget - total;
+            if (difference > 0) {
+                status.className = 'budget-status safe';
+                status.textContent = `Within budget! You have ₹${difference.toLocaleString('en-IN')} remaining. Cart total: ₹${total.toLocaleString('en-IN')}.`;
+            } else if (difference === 0) {
+                status.className = 'budget-status warning';
+                status.textContent = `You have reached your budget of ₹${budget.toLocaleString('en-IN')}. Adding more items will exceed it.`;
+            } else {
+                status.className = 'budget-status over';
+                status.textContent = `Budget exceeded by ₹${Math.abs(difference).toLocaleString('en-IN')}! Budget: ₹${budget.toLocaleString('en-IN')}; cart total: ₹${total.toLocaleString('en-IN')}.`;
+            }
+        }
+        function updatePaymentView() {
+            const method = document.querySelector('input[name="payment-method"]:checked')?.value || 'upi';
+            const upi = document.getElementById('payment-upi');
+            const card = document.getElementById('payment-card');
+            if (upi) upi.style.display = method === 'upi' ? 'block' : 'none';
+            if (card) card.style.display = method === 'card' ? 'block' : 'none';
+        }
+        function showCart() {
+            document.getElementById('products-page').style.display = 'none';
+            document.getElementById('cart-section').style.display = 'block';
+            document.getElementById('payment-section').style.display = 'none';
+            renderCart();
+        }
+        function continueShopping() {
+            document.getElementById('products-page').style.display = 'block';
+            document.getElementById('cart-section').style.display = 'none';
+            document.getElementById('payment-section').style.display = 'none';
+        }
+        function checkout() {
+            const cart = getCart();
+            if (!cart.length) {
+                alert('Your cart is empty.');
+                return;
+            }
+            document.getElementById('payment-section').style.display = 'block';
+            document.getElementById('payment-total').textContent = getCartTotal();
+            updatePaymentView();
+        }
+        function placeOrder() {
+            const cart = getCart();
+            if (!cart.length) {
+                alert('Your cart is empty.');
+                return;
+            }
+            const method = document.querySelector('input[name="payment-method"]:checked')?.value || 'upi';
+            const total = getCartTotal();
+            const methodName = method === 'upi' ? 'UPI' : method === 'card' ? 'Card' : 'Cash on Delivery';
+            if (method === 'upi') {
+                const upi = document.getElementById('upi-id').value.trim();
+                if (!upi) {
+                    alert('Please enter your UPI ID.');
+                    return;
+                }
+            }
+            if (method === 'card') {
+                const cardNo = document.getElementById('card-number').value.trim();
+                const cardName = document.getElementById('card-name').value.trim();
+                if (!cardNo || !cardName) {
+                    alert('Please enter card details.');
+                    return;
+                }
+            }
+            alert('Payment successful via ' + methodName + '!\nTotal: ₹' + total + '\nThank you for shopping with Carty.');
+            saveCart([]);
+            document.getElementById('payment-section').style.display = 'none';
+            renderCart();
+            continueShopping();
+        }
+        // Press Enter to log in
+        document.getElementById('login-overlay').addEventListener('keydown', e => {
+            if (e.key !== 'Enter') return;
+            document.getElementById('signup-box').style.display === 'block' ? signup() : login();
+        });
+        // Keep the user logged in on refresh (for the current tab session)
+        const savedUser = read('carty_user');
+        if (savedUser) applyLoggedIn(savedUser);
+        document.getElementById('cart-section').style.display = 'none';
+        document.querySelectorAll('input[name="payment-method"]').forEach(el => {
+            el.addEventListener('change', updatePaymentView);
+        });
+        updatePaymentView();
+        updateCartCount();
+        renderCart();
+    </script>
+</body>
+</html>
